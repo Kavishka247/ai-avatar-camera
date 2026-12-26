@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101827">
+<title>AI Avatar Camera Demo</title>
+<style>
+:root{color-scheme:dark;font-family:system-ui,-apple-system,Segoe UI,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:#0b1220;color:#f8fafc;min-height:100vh;display:grid;place-items:center;padding:18px}
+main{width:min(100%,560px)}h1{font-size:1.45rem;margin:0 0 6px}.sub{color:#a9b6ca;margin:0 0 16px;font-size:.94rem}
+.stage{position:relative;width:100%;aspect-ratio:3/4;background:#182338;border-radius:22px;overflow:hidden;border:1px solid #34445f}
+video{width:100%;height:100%;object-fit:cover;transform:scaleX(-1);background:#182338}
+.avatar{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:45%;aspect-ratio: .78;display:flex;flex-direction:column;align-items:center;justify-content:center;filter:drop-shadow(0 8px 14px #0008);pointer-events:none;transition:opacity .2s}
+.hair{width:76%;height:25%;background:#202333;border-radius:55% 55% 20% 20%;margin-bottom:-8%;z-index:2}
+.head{width:70%;height:48%;background:linear-gradient(135deg,#f2c49e,#d99572);border-radius:46% 46% 44% 44%;position:relative;border:3px solid #8d5948}
+.eyes{position:absolute;top:42%;left:19%;width:62%;display:flex;justify-content:space-between}
+.eye{width:12px;height:15px;background:#202333;border-radius:50%;box-shadow:inset 0 -3px #111}
+.brow{position:absolute;top:32%;left:17%;width:66%;display:flex;justify-content:space-between}
+.brow:before,.brow:after{content:"";width:23px;height:4px;background:#34272a;border-radius:8px;transform:rotate(-8deg)}
+.brow:after{transform:rotate(8deg)}
+.nose{position:absolute;top:52%;left:48%;width:8px;height:12px;border-right:2px solid #b87460;border-bottom:2px solid #b87460;border-radius:0 0 7px}
+.mouth{position:absolute;top:72%;left:40%;width:20%;height:6px;border-bottom:3px solid #873f48;border-radius:50%;transition:all .12s}
+.avatar.talking .mouth{height:17px;background:#733b43;border:2px solid #873f48;border-radius:50%}
+.neck{width:20%;height:8%;background:#d99572;margin-top:-2%;z-index:-1}
+.shirt{width:100%;height:28%;background:linear-gradient(130deg,#3478c8,#17437f);border-radius:45% 45% 8% 8%}
+.controls{display:flex;flex-wrap:wrap;gap:9px;margin-top:14px}
+button{border:0;border-radius:12px;padding:12px 15px;background:#2563eb;color:white;font-weight:650;font-size:.95rem}
+button.secondary{background:#29364d}button:disabled{opacity:.5}
+.note{font-size:.83rem;line-height:1.5;color:#a9b6ca;margin-top:14px}
+.status{font-size:.9rem;color:#93c5fd;margin-top:10px;min-height:1.3em}
+</style>
+</head>
+<body>
+<main>
+<h1>AI Avatar + Front Camera</h1>
+<p class="sub">A simple browser demo with an animated avatar overlay.</p>
+<div class="stage">
+<video id="camera" autoplay muted playsinline></video>
+<div class="avatar" id="avatar" aria-label="Animated illustrated avatar">
+<div class="hair"></div><div class="head"><div class="brow"></div><div class="eyes"><i class="eye"></i><i class="eye"></i></div><div class="nose"></div><div class="mouth" id="mouth"></div></div><div class="neck"></div><div class="shirt"></div>
+</div>
+</div>
+<div class="controls">
+<button id="start">Start front camera</button>
+<button class="secondary" id="toggle">Hide avatar</button>
+<button class="secondary" id="talk">Avatar talk</button>
+<button class="secondary" id="stop">Stop camera</button>
+</div>
+<div class="status" id="status" role="status">Camera is off.</div>
+<p class="note">Camera permission is requested by your browser. Video stays in this page and is not uploaded. This is only a browser preview: it does not replace the camera feed in WhatsApp, OmeTV, or other apps.</p>
+</main>
+<script>
+const video=document.getElementById('camera'),avatar=document.getElementById('avatar'),status=document.getElementById('status');
+let stream=null,shown=true,talking=false,talkTimer=null;
+document.getElementById('start').addEventListener('click',async()=>{
+ try{
+  if(!navigator.mediaDevices?.getUserMedia)throw new Error('Camera access needs HTTPS and a supported browser.');
+  stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user'},audio:false});
+  video.srcObject=stream;status.textContent='Front camera is running.';
+ }catch(e){status.textContent=e.name==='NotAllowedError'?'Camera permission was denied. Allow camera access in Chrome settings.':e.message||'Could not start camera.'}
+});
+document.getElementById('stop').addEventListener('click',()=>{
+ if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}
+ video.srcObject=null;status.textContent='Camera is off.';
+});
+document.getElementById('toggle').addEventListener('click',()=>{
+ shown=!shown;avatar.style.display=shown?'flex':'none';document.getElementById('toggle').textContent=shown?'Hide avatar':'Show avatar';
+});
+document.getElementById('talk').addEventListener('click',()=>{
+ talking=!talking;avatar.classList.toggle('talking',talking);document.getElementById('talk').textContent=talking?'Stop talking animation':'Avatar talk';
+ if(talkTimer)clearInterval(talkTimer);
+ if(talking)talkTimer=setInterval(()=>avatar.classList.toggle('talking'),180);
+});
+window.addEventListener('pagehide',()=>{if(stream)stream.getTracks().forEach(t=>t.stop())});
+</script>
+</body>
+</html>
